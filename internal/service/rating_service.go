@@ -16,7 +16,6 @@ func (s *InteractionService) GetMyRating(ctx context.Context, userID, mediaID uu
 	score, err := s.repo.GetRatingByUserID(ctx, userID, mediaID)
 	if err != nil {
 		if errors.Is(err, domain.ErrRatingNotFound) {
-			// якщо оцінки немає, повертає 0
 			return 0, nil
 		}
 		return 0, err
@@ -33,10 +32,6 @@ func (s *InteractionService) SetRating(ctx context.Context, userID, mediaID uuid
 	if err := s.repo.UpsertRating(ctx, userID, mediaID, score); err != nil {
 		return err
 	}
-
-	// Опціонально: тут можна відправити подію в RabbitMQ
-	// щоб media-catalog-service перерахував кеш середнього рейтингу фільму.
-	// s.rabbitMQ.Publish("rating.updated", map[string]string{"media_id": mediaID.String()})
 
 	return nil
 }
