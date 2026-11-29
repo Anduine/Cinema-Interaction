@@ -11,19 +11,20 @@ import (
 )
 
 type Config struct {
-	Port          string        `yaml:"port" env:"PORT" env-default:"8080"`
-	Timeout       time.Duration `yaml:"timeout" env:"TIMEOUT" env-default:"5s"`
-	ApiGatewayURL string        `yaml:"api_gateway_url" env:"API_GATEWAY_URL"`
-	Logger        LoggerConfig  `yaml:"logger"`
-	Tokens        TokensConfig  `yaml:"tokens"`
-	DB            DBConfig      `yaml:"db"`
-	S3            S3Config      `yaml:"s3"`
+	Port           string        `yaml:"port" env:"PORT" env-default:"8080"`
+	Timeout        time.Duration `yaml:"timeout" env:"TIMEOUT" env-default:"5s"`
+	ApiGatewayURL  string        `yaml:"api_gateway_url" env:"API_GATEWAY_URL"`
+	InternalAPIKey string        `yaml:"internal_api_key" env:"INTERNAL_API_KEY"`
+	Logger         LoggerConfig  `yaml:"logger"`
+	Tokens         TokensConfig  `yaml:"tokens"`
+	DB             DBConfig      `yaml:"db"`
+	S3             S3Config      `yaml:"s3"`
 }
 
 type LoggerConfig struct {
 	Env         string `yaml:"env" env:"ENV" env-default:"local"`
 	LogLevel    string `yaml:"log_level" env:"LOG_LEVEL" env-default:"info"`
-	LogTimeZone int    `yaml:"log_time_zone" env:"LOG_TIME_ZONE" env-default:"UTC"`
+	LogTimeZone int    `yaml:"log_time_zone" env:"LOG_TIME_ZONE" env-default:"0"`
 }
 
 type TokensConfig struct {

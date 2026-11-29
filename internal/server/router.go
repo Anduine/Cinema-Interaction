@@ -13,7 +13,7 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-func NewRouter(h *rest.InteractionHandler, jwtManager *jwt.Manager) *chi.Mux {
+func NewRouter(h *rest.InteractionHandler, jwtManager *jwt.Manager, internalAPIKey string) *chi.Mux {
 	r := chi.NewRouter()
 
 	r.Use(middleware.RequestID)

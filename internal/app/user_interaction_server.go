@@ -29,7 +29,7 @@ func Run(cfg *config.Config) {
 	interactionService := service.NewInteractionService(repo, fileStorage, cfg.S3.PublicBucket)
 	handler := rest.NewInteractionHandler(interactionService)
 
-	router := server.NewRouter(handler, jwtManager)
+	router := server.NewRouter(handler, jwtManager, cfg.InternalAPIKey)
 
 	server.StartServer(cfg.Port, cfg.Timeout, router)
 }
