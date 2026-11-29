@@ -36,7 +36,7 @@ func NewRouter(h *rest.InteractionHandler, jwtManager *jwt.Manager, internalAPIK
 		r.Group(func(protected chi.Router) {
 			protected.Use(mw.AuthMiddleware(jwtManager))
 
-			protected.Route("/profile", func(profile chi.Router) {
+			protected.Route("/my-profile", func(profile chi.Router) {
 				profile.Get("/", h.GetProfile)
 				profile.Put("/", h.UpdateProfile)
 
@@ -79,6 +79,28 @@ func NewRouter(h *rest.InteractionHandler, jwtManager *jwt.Manager, internalAPIK
 				comments.Post("/{commentID}/replies", h.ReplyToComment)
 			})
 		})
+
+		r.Route("/internal", func(internal chi.Router) {
+			internal.Use(mw.InternalAuthMiddleware(internalAPIKey))
+
+			internal.Post("/profiles", h.CreateUserProfile)
+		})
+
+		r.Route("/admin", func(admin chi.Router) {
+			admin.Use(mw.AuthMiddleware(jwtManager))
+			admin.Use(mw.AdminOnlyMiddleware)
+
+			admin.Route("/users", func(users chi.Router) {
+				users.Get("/", h.GetUsersList)
+				users.Put("/", h.UpdateUser)
+				users.Delete("/{userID}", h.DeleteUser)
+			})
+		})
+
+	})
+
+	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
+		responseHTTP.JSONRespMessage(w, "Healthy", http.StatusOK)
 	})
 
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) {

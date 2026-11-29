@@ -16,7 +16,7 @@ func (s *InteractionService) GetPrivateProfile(ctx context.Context, userID uuid.
 	if err != nil {
 		if errors.Is(err, domain.ErrProfileNotFound) {
 			return &domain.UserProfile{
-				UserID:    userID,
+				ID:        userID,
 				UpdatedAt: time.Now().UTC(),
 			}, nil
 		}
@@ -42,7 +42,7 @@ func (s *InteractionService) GetPublicProfile(ctx context.Context, username stri
 }
 
 func (s *InteractionService) UpdateProfile(ctx context.Context, userID uuid.UUID, input *domain.UserProfile) error {
-	input.UserID = userID
+	input.ID = userID
 	input.UpdatedAt = time.Now().UTC()
 
 	return s.repo.UpsertProfile(ctx, input)

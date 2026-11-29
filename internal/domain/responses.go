@@ -43,3 +43,11 @@ type AvatarCreatedResponse struct {
 type WatchProgressResponse struct {
 	Data *WatchProgress `json:"data"`
 }
+
+type UserListResponse struct {
+	Data       []*UserProfile `json:"data"`
+	TotalItems int            `json:"totalItems"`
+	TotalPages int            `json:"totalPages"`
+	Page       int            `json:"page"`
+	Limit      int            `json:"limit"`
+}

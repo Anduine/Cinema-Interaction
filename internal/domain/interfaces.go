@@ -45,6 +45,11 @@ type IInteractionRepository interface {
 	GetWatchProgress(ctx context.Context, userID, mediaID, episodeID string, translationID int) (int, bool, error)
 	UpsertWatchProgress(ctx context.Context, p *WatchProgress) error
 	RemoveFromHistory(ctx context.Context, userID uuid.UUID, mediaID uuid.UUID) error
+
+	GetUsersList(ctx context.Context, limit, offset int) ([]*UserProfile, int, error)
+	CreateUserProfile(ctx context.Context, input *CreateUserProfileInput) error
+	UpdateUser(ctx context.Context, input *UpdateUserInput) error
+	DeleteUser(ctx context.Context, id uuid.UUID) (string, error)
 }
 
 type IInteractionService interface {

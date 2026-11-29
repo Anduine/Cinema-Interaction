@@ -6,6 +6,11 @@ import (
 	"github.com/google/uuid"
 )
 
+const (
+	RoleUser  = "user"
+	RoleAdmin = "admin"
+)
+
 type User struct {
 	ID        uuid.UUID `json:"id"`
 	Username  string    `json:"username"`
@@ -16,14 +21,16 @@ type User struct {
 }
 
 type UserProfile struct {
-	UserID    uuid.UUID `json:"userId"`
+	ID        uuid.UUID `json:"id"`
 	Username  string    `json:"username"`
 	Email     string    `json:"email"`
+	Role      string    `json:"role"`
 	FirstName string    `json:"firstname"`
 	LastName  string    `json:"lastname"`
 	AvatarURL string    `json:"avatarURL,omitempty"`
 	Bio       string    `json:"bio,omitempty"`
 	UpdatedAt time.Time `json:"updatedAt"`
+	CreatedAt time.Time `json:"createdAt"`
 }
 
 type Comment struct {

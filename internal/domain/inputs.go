@@ -36,3 +36,23 @@ type UpdateProgressInput struct {
 	ProgressSeconds int    `json:"progressSeconds"`
 	IsCompleted     bool   `json:"isCompleted"`
 }
+
+type CreateUserProfileInput struct {
+	UserID    uuid.UUID `json:"userId"`
+	Username  string    `json:"username"`
+	Email     string    `json:"email"`
+	FirstName string    `json:"firstName"`
+	LastName  string    `json:"lastName"`
+}
+
+type UpdateUserInput struct {
+	UserID    uuid.UUID `json:"userId"`
+	Password  string    `json:"password"`
+	Email     string    `json:"email"`
+	Username  string    `json:"username"`
+	Role      string    `json:"role"`
+	FirstName string    `json:"firstname"`
+	LastName  string    `json:"lastname"`
+	AvatarURL string    `json:"avatarURL,omitempty"`
+	Bio       string    `json:"bio,omitempty"`
+}
