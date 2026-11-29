@@ -1,14 +1,19 @@
 package config
 
 import (
+	"bytes"
+	"errors"
 	"flag"
-	"log"
+	"io/fs"
+	"log/slog"
 	"os"
 	"time"
 
 	"github.com/ilyakaznacheev/cleanenv"
 	"github.com/joho/godotenv"
 )
+
+const defaultConfigPath = "./configs/config.yaml"
 
 type Config struct {
 	Port           string        `yaml:"port" env:"PORT" env-default:"8080"`
@@ -39,35 +44,94 @@ type DBConfig struct {
 }
 
 type S3Config struct {
-	URL             string `yaml:"url" env:"S3_URL"`
+	URL             string `yaml:"url" env:"S3_ADDRESS"`
 	AccessKeyID     string `yaml:"access_key_id" env:"S3_ACCESS_KEY_ID"`
 	SecretAccessKey string `yaml:"secret_access_key" env:"S3_SECRET_ACCESS_KEY" env-required:"true"`
 	PublicBucket    string `yaml:"public_bucket" env:"S3_PUBLIC_BUCKET"`
 	PrivateBucket   string `yaml:"private_bucket" env:"S3_PRIVATE_BUCKET"`
 }
 
+// hierarchy: environment > .env > yaml-file > env-default.
 func MustLoadConfig() *Config {
-	err := godotenv.Load()
-	if err != nil {
-		log.Println("Failed to load env: " + err.Error())
-	}
-
-	path := fetchConfigPath()
-	if path == "" {
-		panic("config path is empty")
-	}
-
-	if _, err := os.Stat(path); os.IsNotExist(err) {
-		panic("config file does not exist: " + path)
-	}
+	loadDotEnv()
 
 	var cfg Config
 
-	if err := cleanenv.ReadConfig(path, &cfg); err != nil {
-		panic("Failed to load config: " + err.Error())
+	path := fetchConfigPath()
+
+	envLoaded := false
+
+	switch {
+	case path == "":
+		slog.Info("config path is empty, reading environment variables only")
+	case !hasConfigContent(path):
+		slog.Info("config file is missing or empty, reading environment variables only", "path", path)
+	default:
+		if err := cleanenv.ReadConfig(path, &cfg); err != nil {
+			slog.Error("failed to read config file, falling back to environment variables", "path", path, "err", err)
+			break
+		}
+		envLoaded = true
 	}
 
+	if !envLoaded {
+		readEnv(&cfg)
+	}
+
+	cfg.validate()
+
 	return &cfg
+}
+
+func readEnv(cfg *Config) {
+	if err := cleanenv.ReadEnv(cfg); err != nil {
+		slog.Error("failed to read environment variables", "err", err)
+	}
+}
+
+func loadDotEnv() {
+	if err := godotenv.Load(); err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			slog.Info(".env file not found, using process environment")
+			return
+		}
+		slog.Warn("failed to load .env file, using process environment", "err", err)
+	}
+}
+
+func hasConfigContent(path string) bool {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if !errors.Is(err, fs.ErrNotExist) {
+			slog.Warn("failed to read config file", "path", path, "err", err)
+		}
+		return false
+	}
+
+	data = bytes.TrimPrefix(data, []byte("\xef\xbb\xbf")) // UTF-8 BOM
+
+	return len(bytes.TrimSpace(data)) > 0
+}
+
+func (c *Config) validate() {
+	for _, setting := range []struct {
+		env   string
+		value string
+	}{
+		{"API_GATEWAY_URL", c.ApiGatewayURL},
+		{"SECRET_JWT_KEY", c.Tokens.SecretJWTKey},
+		{"INTERNAL_API_KEY", c.InternalAPIKey},
+		{"DB_HOST", c.DB.Host},
+		{"DB_NAME", c.DB.DBName},
+		{"DB_USER", c.DB.User},
+		{"DB_PASSWORD", c.DB.Password},
+		{"S3_ADDRESS", c.S3.URL},
+		{"S3_SECRET_ACCESS_KEY", c.S3.SecretAccessKey},
+	} {
+		if setting.value == "" {
+			slog.Warn("setting is empty", "env", setting.env)
+		}
+	}
 }
 
 func fetchConfigPath() string {
@@ -82,7 +146,7 @@ func fetchConfigPath() string {
 	}
 
 	if result == "" {
-		result = "./configs/config.yaml"
+		result = defaultConfigPath
 	}
 
 	return result
