@@ -14,10 +14,10 @@ func (r *postgresInteractionRepo) GetHistoryByUserID(ctx context.Context, userID
 	SELECT m.id, m.title, m.slug, m.release_year, m.rating, m.status, m.poster_url, 
 		array_agg(DISTINCT g.name) AS genres_names,
 		COUNT(m.id)
-	FROM media m
-	JOIN media_genres mg ON m.id = mg.media_id
-	JOIN genres g ON mg.genre_id = g.id
-	JOIN watch_progress wp ON m.id = wp.media_id
+	FROM media.media m
+	JOIN media.media_genres mg ON m.id = mg.media_id
+	JOIN media.genres g ON mg.genre_id = g.id
+	JOIN interaction.watch_progress wp ON m.id = wp.media_id
 	WHERE wp.user_id = $1
 	GROUP BY m.id, m.title, m.slug, m.release_year, m.rating, m.status, m.poster_url
 	ORDER BY m.created_at DESC
@@ -45,6 +45,9 @@ func (r *postgresInteractionRepo) GetHistoryByUserID(ctx context.Context, userID
 		}
 		media = append(media, &mediaItem)
 	}
+	if err = rows.Err(); err != nil {
+		return nil, 0, err
+	}
 
 	return media, TotalItems, nil
 }
@@ -52,7 +55,7 @@ func (r *postgresInteractionRepo) GetHistoryByUserID(ctx context.Context, userID
 func (r *postgresInteractionRepo) GetWatchProgress(ctx context.Context, userID, mediaID, episodeID string, translationID int) (int, bool, error) {
 	query := `
 	  SELECT progress_seconds, is_completed
-	  FROM watch_progress 
+	  FROM interaction.watch_progress 
 	  WHERE user_id = $1 AND media_id = $2 AND episode_id = $3 AND translation_id = $4
 	`
 
@@ -68,7 +71,7 @@ func (r *postgresInteractionRepo) GetWatchProgress(ctx context.Context, userID, 
 
 func (r *postgresInteractionRepo) UpsertWatchProgress(ctx context.Context, p *domain.WatchProgress) error {
 	query := `
-		INSERT INTO watch_progress (user_id, media_id, season_id, episode_id, translation_id, progress_seconds, is_completed, updated_at)
+		INSERT INTO interaction.watch_progress (user_id, media_id, season_id, episode_id, translation_id, progress_seconds, is_completed, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 		ON CONFLICT (user_id, media_id, episode_id, translation_id) 
 		DO UPDATE SET 
@@ -92,7 +95,7 @@ func (r *postgresInteractionRepo) UpsertWatchProgress(ctx context.Context, p *do
 }
 
 func (r *postgresInteractionRepo) RemoveFromHistory(ctx context.Context, userID uuid.UUID, mediaID uuid.UUID) error {
-	query := `DELETE FROM watch_progress WHERE user_id = $1 AND media_id = $2;`
+	query := `DELETE FROM interaction.watch_progress WHERE user_id = $1 AND media_id = $2;`
 	_, err := r.db.ExecContext(ctx, query, userID, mediaID)
 	return err
 }

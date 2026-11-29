@@ -14,7 +14,7 @@ import (
 func (r *postgresInteractionRepo) GetCommentByID(ctx context.Context, commentID uuid.UUID) (*domain.Comment, error) {
 	query := `
 		SELECT id, user_id, media_id, parent_id, root_id, content, created_at, updated_at
-		FROM comments
+		FROM interaction.comments
 		WHERE id = $1 AND deleted_at IS NULL
 	`
 
@@ -50,23 +50,20 @@ func (r *postgresInteractionRepo) GetCommentByID(ctx context.Context, commentID 
 func (r *postgresInteractionRepo) GetThreadedCommentsByMediaID(ctx context.Context, mediaID uuid.UUID, limit, offset int) ([]*domain.Comment, int, error) {
 	query := `
 		WITH page_roots AS (
-			-- 1. Находим корневые комментарии для текущей страницы
-			SELECT id FROM comments
+			SELECT id FROM interaction.comments
 			WHERE media_id = $1 AND parent_id IS NULL AND deleted_at IS NULL
 			ORDER BY created_at DESC
 			LIMIT $2 OFFSET $3
 		), total_count AS (
-			-- 2. Считаем общее количество корней (для фронтенд-пагинации)
-			SELECT COUNT(id) AS total FROM comments
+			SELECT COUNT(id) AS total FROM interaction.comments
 			WHERE media_id = $1 AND parent_id IS NULL AND deleted_at IS NULL
 		)
-		-- 3. Достаем сами корни И ВСЕ их ответы любой глубины
 		SELECT 
 			c.id, c.user_id, c.media_id, c.parent_id, c.root_id, c.content, c.created_at, c.updated_at, u.id, u.username, up.avatar_url,
 			(SELECT total FROM total_count) as total_roots
-		FROM comments c
-		JOIN users u ON c.user_id = u.id
-		LEFT JOIN user_profiles up ON u.id = up.user_id
+		FROM interaction.comments c
+		JOIN auth.users u ON c.user_id = u.id
+		LEFT JOIN interaction.user_profiles up ON u.id = up.user_id
 		WHERE c.media_id = $1 
 		  AND c.root_id IN (SELECT id FROM page_roots) 
 		  AND c.deleted_at IS NULL
@@ -120,6 +117,9 @@ func (r *postgresInteractionRepo) GetThreadedCommentsByMediaID(ctx context.Conte
 
 		comments = append(comments, &c)
 	}
+	if rows.Err() != nil {
+		return nil, 0, rows.Err()
+	}
 
 	return comments, totalItems, nil
 }
@@ -127,7 +127,7 @@ func (r *postgresInteractionRepo) GetThreadedCommentsByMediaID(ctx context.Conte
 func (r *postgresInteractionRepo) GetTopLevelByMediaID(ctx context.Context, mediaID uuid.UUID, limit, offset int) ([]*domain.Comment, int, error) {
 	countQuery := `
 		SELECT COUNT(id) 
-		FROM comments 
+		FROM interaction.comments 
 		WHERE media_id = $1 AND parent_id IS NULL AND deleted_at IS NULL
 	`
 
@@ -143,7 +143,7 @@ func (r *postgresInteractionRepo) GetTopLevelByMediaID(ctx context.Context, medi
 
 	query := `
 		SELECT id, user_id, media_id, parent_id, root_id, content, created_at, updated_at
-		FROM comments
+		FROM interaction.comments
 		WHERE media_id = $1 AND parent_id IS NULL AND deleted_at IS NULL
 		ORDER BY created_at DESC
 		LIMIT $2 OFFSET $3
@@ -191,7 +191,7 @@ func (r *postgresInteractionRepo) GetTopLevelByMediaID(ctx context.Context, medi
 
 func (r *postgresInteractionRepo) CreateComment(ctx context.Context, comment *domain.Comment) (*domain.Comment, error) {
 	query := `
-		INSERT INTO comments (id, user_id, media_id, parent_id, root_id, content, created_at, updated_at)
+		INSERT INTO interaction.comments (id, user_id, media_id, parent_id, root_id, content, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 	`
 
@@ -220,7 +220,7 @@ func (r *postgresInteractionRepo) CreateComment(ctx context.Context, comment *do
 
 func (r *postgresInteractionRepo) UpdateComment(ctx context.Context, commentID uuid.UUID, content string) error {
 	query := `
-		UPDATE comments 
+		UPDATE interaction.comments 
 		SET content = $1, updated_at = $2
 		WHERE id = $3 AND deleted_at IS NULL
 	`
@@ -243,7 +243,7 @@ func (r *postgresInteractionRepo) UpdateComment(ctx context.Context, commentID u
 
 func (r *postgresInteractionRepo) SoftDeleteComment(ctx context.Context, commentID uuid.UUID) error {
 	query := `
-		UPDATE comments 
+		UPDATE interaction.comments 
 		SET deleted_at = CURRENT_TIMESTAMP 
 		WHERE id = $1 AND deleted_at IS NULL
 	`

@@ -13,10 +13,10 @@ func (r *postgresInteractionRepo) GetFavoritesByUserID(ctx context.Context, user
 	SELECT m.id, m.title, m.slug, m.release_year, m.rating, m.status, m.poster_url, 
 		array_agg(DISTINCT g.name) AS genres_names,
 		COUNT(m.id)
-	FROM media m
-	JOIN media_genres mg ON m.id = mg.media_id
-	JOIN genres g ON mg.genre_id = g.id
-	JOIN favorites f ON m.id = f.media_id
+	FROM media.media m
+	JOIN media.media_genres mg ON m.id = mg.media_id
+	JOIN media.genres g ON mg.genre_id = g.id
+	JOIN interaction.favorites f ON m.id = f.media_id
 	WHERE f.user_id = $1
 	GROUP BY m.id, m.title, m.slug, m.release_year, m.rating, m.status, m.poster_url
 	ORDER BY m.created_at DESC
@@ -44,18 +44,21 @@ func (r *postgresInteractionRepo) GetFavoritesByUserID(ctx context.Context, user
 		}
 		media = append(media, &mediaItem)
 	}
+	if err = rows.Err(); err != nil {
+		return nil, 0, err
+	}
 
 	return media, TotalItems, nil
 }
 
 func (r *postgresInteractionRepo) AddToFavorites(ctx context.Context, userID uuid.UUID, mediaID uuid.UUID) error {
-	query := `INSERT INTO favorites (user_id, media_id) VALUES ($1, $2);`
+	query := `INSERT INTO interaction.favorites (user_id, media_id) VALUES ($1, $2);`
 	_, err := r.db.ExecContext(ctx, query, userID, mediaID)
 	return err
 }
 
 func (r *postgresInteractionRepo) RemoveFromFavorites(ctx context.Context, userID uuid.UUID, mediaID uuid.UUID) error {
-	query := `DELETE FROM favorites WHERE user_id = $1 AND media_id = $2;`
+	query := `DELETE FROM interaction.favorites WHERE user_id = $1 AND media_id = $2;`
 	_, err := r.db.ExecContext(ctx, query, userID, mediaID)
 	return err
 }

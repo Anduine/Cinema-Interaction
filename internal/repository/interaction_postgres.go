@@ -19,9 +19,9 @@ func NewPostgresInteractionRepo(db *sql.DB) domain.IInteractionRepository {
 
 func (r *postgresInteractionRepo) GetListsStatus(ctx context.Context, userID, mediaID uuid.UUID) (*domain.MediaInLists, error) {
 	query := `SELECT 
-		EXISTS(SELECT 1 FROM favorites WHERE user_id = $1 AND media_id = $2) as is_fav,
-		EXISTS(SELECT 1 FROM watch_later WHERE user_id = $1 AND media_id = $2) as is_wl,
-		EXISTS(SELECT 1 FROM watch_progress WHERE user_id = $1 AND media_id = $2) as is_hist;
+		EXISTS(SELECT 1 FROM interaction.favorites WHERE user_id = $1 AND media_id = $2) as is_fav,
+		EXISTS(SELECT 1 FROM interaction.watch_later WHERE user_id = $1 AND media_id = $2) as is_wl,
+		EXISTS(SELECT 1 FROM interaction.watch_progress WHERE user_id = $1 AND media_id = $2) as is_hist;
 	`
 
 	statuses := &domain.MediaInLists{

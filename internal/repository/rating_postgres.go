@@ -16,7 +16,7 @@ func (r *postgresInteractionRepo) GetAverageByMedia(ctx context.Context, mediaID
 		SELECT 
 			COALESCE(AVG(score), 0) as average_score,
 			COUNT(score) as total_votes
-		FROM media_ratings
+		FROM media.media_ratings
 		WHERE media_id = $1
 	`
 
@@ -33,7 +33,7 @@ func (r *postgresInteractionRepo) GetAverageByMedia(ctx context.Context, mediaID
 func (r *postgresInteractionRepo) GetRatingByUserID(ctx context.Context, userID, mediaID uuid.UUID) (int16, error) {
 	query := `
 		SELECT score
-		FROM media_ratings
+		FROM interaction.media_ratings
 		WHERE user_id = $1 AND media_id = $2
 	`
 
@@ -51,7 +51,7 @@ func (r *postgresInteractionRepo) GetRatingByUserID(ctx context.Context, userID,
 
 func (r *postgresInteractionRepo) UpsertRating(ctx context.Context, userID, mediaID uuid.UUID, score int16) error {
 	query := `
-		INSERT INTO media_ratings (user_id, media_id, score, created_at, updated_at)
+		INSERT INTO interaction.media_ratings (user_id, media_id, score, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5)
 		ON CONFLICT (user_id, media_id) DO UPDATE
 		SET score = EXCLUDED.score,
@@ -64,7 +64,7 @@ func (r *postgresInteractionRepo) UpsertRating(ctx context.Context, userID, medi
 
 func (r *postgresInteractionRepo) DeleteRating(ctx context.Context, userID, mediaID uuid.UUID) error {
 	query := `
-		DELETE FROM media_ratings
+		DELETE FROM interaction.media_ratings
 		WHERE user_id = $1 AND media_id = $2
 	`
 
